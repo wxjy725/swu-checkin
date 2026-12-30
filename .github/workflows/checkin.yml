@@ -17,7 +17,17 @@ on:
 jobs:
   checkin:
     runs-on: ubuntu-latest
-    name: 签到 - 账号1
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: "账号1"
+            username_secret: SWU_USERNAME
+            password_secret: SWU_PASSWORD
+          - name: "账号2"
+            username_secret: SWU_USERNAME_2
+            password_secret: SWU_PASSWORD_2
+    name: 签到 - ${{ matrix.name }}
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -39,13 +49,17 @@ jobs:
 
       - name: 执行签到
         env:
-          SWU_USERNAME: ${{ secrets.SWU_USERNAME }}
-          SWU_PASSWORD: ${{ secrets.SWU_PASSWORD }}
+          SWU_USERNAME: ${{ secrets[matrix.username_secret] }}
+          SWU_PASSWORD: ${{ secrets[matrix.password_secret] }}
         run: |
           echo "========================================="
-          echo "开始执行签到任务"
+          echo "开始执行签到任务 - ${{ matrix.name }}"
           echo "时间: $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
           echo "========================================="
+          if [ -z "$SWU_USERNAME" ] || [ -z "$SWU_PASSWORD" ]; then
+            echo "⚠️ 未配置 ${{ matrix.name }} 的账号或密码（Secrets: ${{ matrix.username_secret }} / ${{ matrix.password_secret }}），跳过"
+            exit 0
+          fi
           set +e
           python auto_checkin.py
           exit_code=$?
