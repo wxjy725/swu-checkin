@@ -1,0 +1,56 @@
+name: 自动签到
+# 停用方式：仓库 Actions → 自动签到 → Disable workflow
+on:
+  schedule:
+    # 每天北京时间 21:00-23:20 每 20 分钟一次（UTC 13:00-15:20），
+    # 窗口内自动补跑，已签到后再次运行会直接跳过、不会重复提交
+    - cron: '2 13 * * *'
+    - cron: '22 13 * * *'
+    - cron: '42 13 * * *'
+    - cron: '2 14 * * *'
+    - cron: '22 14 * * *'
+    - cron: '42 14 * * *'
+    - cron: '2 15 * * *'
+    - cron: '22 15 * * *'
+  workflow_dispatch:  # 允许手动触发
+
+jobs:
+  checkin:
+    runs-on: ubuntu-latest
+    name: 签到 - 账号1
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 设置 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+
+      - name: 安装依赖
+        run: |
+          echo "========================================="
+          echo "开始安装依赖..."
+          echo "========================================="
+          pip install --upgrade pip
+          pip install -r requirements.txt
+          echo "✅ 依赖安装完成"
+
+      - name: 执行签到
+        env:
+          SWU_USERNAME: ${{ secrets.SWU_USERNAME }}
+          SWU_PASSWORD: ${{ secrets.SWU_PASSWORD }}
+        run: |
+          echo "========================================="
+          echo "开始执行签到任务"
+          echo "时间: $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M:%S')"
+          echo "========================================="
+          set +e
+          python auto_checkin.py
+          exit_code=$?
+          set -e
+          echo "========================================="
+          echo "退出码: $exit_code"
+          echo "========================================="
+          exit $exit_code
