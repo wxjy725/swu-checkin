@@ -13,7 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 from src import workflow  # noqa: E402
 from src.captcha import recognize_captcha  # noqa: E402
-from src.errors import OutcomeUnknown, XuegongError  # noqa: E402
+from src.errors import BusinessError, OutcomeUnknown, XuegongError  # noqa: E402
 
 
 def choose_role(roles):
@@ -44,6 +44,12 @@ def main() -> int:
         )
     except OutcomeUnknown as error:
         print("结果待核实：" + str(error))
+        return 1
+    except BusinessError as error:
+        if "时间窗口" in str(error):
+            print("当前不在签到时间窗口内，跳过：" + str(error))
+            return 0
+        print("签到失败：" + str(error))
         return 1
     except (XuegongError, ValueError, OSError) as error:
         print("签到失败：" + str(error))
